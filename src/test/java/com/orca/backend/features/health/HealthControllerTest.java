@@ -1,4 +1,4 @@
-package com.orca.backend;
+package com.orca.backend.features.health;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
@@ -12,8 +12,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-
-import com.orca.backend.controller.HealthController;
 
 @WebMvcTest(HealthController.class)
 class HealthControllerTest {

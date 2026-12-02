@@ -1,0 +1,6 @@
+CREATE TABLE tasks (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    title VARCHAR(120) NOT NULL,
+    completed BOOLEAN NOT NULL,
+    PRIMARY KEY (id)
+);

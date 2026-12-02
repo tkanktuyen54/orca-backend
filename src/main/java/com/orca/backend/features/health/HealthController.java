@@ -1,4 +1,4 @@
-package com.orca.backend.controller;
+package com.orca.backend.features.health;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
