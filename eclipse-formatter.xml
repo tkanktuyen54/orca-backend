@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Overrides of the Eclipse JDT built-in profile; every other setting keeps the Eclipse default. -->
+<profiles version="23">
+	<profile kind="CodeFormatterProfile" name="Orca" version="23">
+		<setting id="org.eclipse.jdt.core.compiler.source" value="27"/>
+		<setting id="org.eclipse.jdt.core.compiler.compliance" value="27"/>
+		<setting id="org.eclipse.jdt.core.compiler.codegen.targetPlatform" value="27"/>
+		<setting id="org.eclipse.jdt.core.formatter.tabulation.char" value="tab"/>
+		<setting id="org.eclipse.jdt.core.formatter.tabulation.size" value="4"/>
+		<setting id="org.eclipse.jdt.core.formatter.indentation.size" value="4"/>
+		<setting id="org.eclipse.jdt.core.formatter.continuation_indentation" value="1"/>
+		<setting id="org.eclipse.jdt.core.formatter.continuation_indentation_for_array_initializer" value="1"/>
+		<setting id="org.eclipse.jdt.core.formatter.lineSplit" value="140"/>
+		<setting id="org.eclipse.jdt.core.formatter.comment.line_length" value="140"/>
+		<setting id="org.eclipse.jdt.core.formatter.join_wrapped_lines" value="false"/>
+		<setting id="org.eclipse.jdt.core.formatter.join_lines_in_comments" value="false"/>
+		<setting id="org.eclipse.jdt.core.formatter.comment.insert_new_line_for_parameter" value="do not insert"/>
+		<setting id="org.eclipse.jdt.core.formatter.alignment_for_conditional_expression" value="16"/>
+		<setting id="org.eclipse.jdt.core.formatter.parentheses_positions_in_record_declaration" value="preserve_positions"/>
+		<setting id="org.eclipse.jdt.core.formatter.insert_space_before_opening_brace_in_array_initializer" value="insert"/>
+	</profile>
+</profiles>

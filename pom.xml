@@ -60,6 +60,11 @@
 			<artifactId>flyway-mysql</artifactId>
 			<scope>runtime</scope>
 		</dependency>
+		<dependency>
+			<groupId>org.apache.poi</groupId>
+			<artifactId>poi-ooxml</artifactId>
+			<version>6.0.0</version>
+		</dependency>
 
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -88,6 +93,30 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+			<plugin>
+				<groupId>com.diffplug.spotless</groupId>
+				<artifactId>spotless-maven-plugin</artifactId>
+				<version>3.12.0</version>
+				<configuration>
+					<lineEndings>PRESERVE</lineEndings>
+					<upToDateChecking>
+						<enabled>false</enabled>
+					</upToDateChecking>
+					<java>
+						<includes>
+							<include>src/main/java/**/*.java</include>
+							<include>src/test/java/**/*.java</include>
+						</includes>
+						<eclipse>
+							<version>4.41</version>
+							<file>${project.basedir}/eclipse-formatter.xml</file>
+						</eclipse>
+						<importOrder>
+							<order>\#,java,javax,jakarta,org,com,</order>
+						</importOrder>
+					</java>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>

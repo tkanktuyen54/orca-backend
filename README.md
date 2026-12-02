@@ -16,6 +16,14 @@ src/
       BackendApplication.java
       config/CorsConfig.java
       features/
+        fuelstation/
+          controller/
+          dto/
+            request/
+            response/
+          exception/
+          repository/
+          service/
         health/HealthController.java
         task/
           controller/TaskController.java
@@ -27,16 +35,20 @@ src/
     resources/
       application.yml
       db/migration/V1__create_tasks.sql
+      db/migration/V2__create_internal_fuel_stations.sql
   test/
     java/com/orca/backend/
       BackendApplicationTests.java
       features/
+        fuelstation/
         health/HealthControllerTest.java
         task/TaskApiTest.java
     resources/test-datasource.properties
 ```
 
 `BackendApplication` lives in the root package `com.orca.backend`, so Spring Boot discovers configuration, controllers, services, entities and repositories in its subpackages. Each feature owns its code under `features`, and application-wide CORS configuration lives under `config`. Main and test files use Maven's standard Java and resource directories. [Spring Boot code structure](https://docs.spring.io/spring-boot/reference/using/structuring-your-code.html) · [Maven directory layout](https://maven.apache.org/guides/introduction/introduction-to-the-standard-directory-layout.html)
+
+For features with several endpoints, group controllers by resource and use the resource name for repositories. Put endpoint inputs and outputs in `dto/request` and `dto/response` as named Java records, with shared payload types under `dto`. The fuel station feature follows this layout. [Fuel station backend handoff](docs/internal-fuel-stations-be-handoff.md)
 
 ## Run locally
 
@@ -112,3 +124,14 @@ Invoke-RestMethod -Method Delete -Uri $taskUri
 ```
 
 The application smoke test and task API tests use the in-memory H2 settings in `src/test/resources/test-datasource.properties`, even when MySQL datasource variables are set in the shell. The health controller tests check the health response and Angular CORS. [Spring test property sources](https://docs.spring.io/spring-framework/reference/testing/testcontext-framework/ctx-management/property-sources.html)
+
+## Formatting
+
+Java sources under `src/main/java` and `src/test/java` are formatted by [Spotless](https://github.com/diffplug/spotless/tree/main/plugin-maven) with the Eclipse JDT 4.41 formatter and the overrides in `eclipse-formatter.xml`: tabs, a one-tab continuation indent, a 140-column limit, existing line wraps kept, and imports grouped as static, `java`, `javax`, `jakarta`, `org`, `com`, then others. Line endings are left as they are. Run the goals with JDK 27.
+
+```powershell
+.\mvnw.cmd spotless:check
+.\mvnw.cmd spotless:apply
+```
+
+On macOS or Linux, run `./mvnw spotless:check` and `./mvnw spotless:apply`. `spotless:check` fails and lists the differences when a file is not formatted. `spotless:apply` rewrites the files in place. `verify` does not run the check.
