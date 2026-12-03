@@ -69,7 +69,7 @@ public class FuelStationListService {
 				.orElseThrow(() -> new IllegalStateException("Unknown fuel request owner"));
 			return new FuelStationRequestListItemResponse(row.id(), row.id(), FuelRequestPolicy.requestCode(row.id()), row.name(),
 				row.status(),
-				row.status(), row.version(), owner.id(), owner.name(), row.createdAtUtc(), row.updatedAtUtc(),
+				row.status(), row.version(), owner.id(), owner.name(), owner.key(), row.createdAtUtc(), row.updatedAtUtc(),
 				FuelRequestPolicy.availableActions(actor, row.ownerId(), row.status()), FuelStationApiContract.requestDetailUrl(row.id()));
 		}).toList();
 	}

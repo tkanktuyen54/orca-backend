@@ -159,6 +159,7 @@ class FuelListApiTest {
 			.andExpect(status().isOk()).andExpect(jsonPath("$.data.items[0].id").value((int) pending))
 			.andExpect(jsonPath("$.data.items[0].businessRequestId").value((int) pending))
 			.andExpect(jsonPath("$.data.items[0].createdById").value(2))
+			.andExpect(jsonPath("$.data.items[0].createdByUsername").value("creator"))
 			.andExpect(jsonPath("$.data.items[0].workflowState").value("pendingApproval"))
 			.andExpect(jsonPath("$.data.items[0].availableActions", contains("revoke")))
 			.andExpect(jsonPath("$.data.items[0].detailUrl").value(REQUESTS + "/" + pending))
