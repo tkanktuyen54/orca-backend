@@ -25,6 +25,14 @@ src/
           repository/
           service/
         health/HealthController.java
+        postpaid/
+          PostpaidApiContract.java
+          controller/
+          dto/
+            response/
+          exception/
+          repository/
+          service/
         task/
           controller/TaskController.java
           dto/TaskRequest.java
@@ -36,12 +44,14 @@ src/
       application.yml
       db/migration/V1__create_tasks.sql
       db/migration/V2__create_internal_fuel_stations.sql
+      db/migration/V3__create_postpaid_payments.sql
   test/
     java/com/orca/backend/
       BackendApplicationTests.java
       features/
         fuelstation/
         health/HealthControllerTest.java
+        postpaid/
         task/TaskApiTest.java
     resources/test-datasource.properties
 ```
@@ -49,6 +59,8 @@ src/
 `BackendApplication` lives in the root package `com.orca.backend`, so Spring Boot discovers configuration, controllers, services, entities and repositories in its subpackages. Each feature owns its code under `features`, and application-wide CORS configuration lives under `config`. Main and test files use Maven's standard Java and resource directories. [Spring Boot code structure](https://docs.spring.io/spring-boot/reference/using/structuring-your-code.html) · [Maven directory layout](https://maven.apache.org/guides/introduction/introduction-to-the-standard-directory-layout.html)
 
 For features with several endpoints, group controllers by resource and use the resource name for repositories. Put endpoint inputs and outputs in `dto/request` and `dto/response` as named Java records, with shared payload types under `dto`. The fuel station feature follows this layout. [Fuel station backend handoff](docs/internal-fuel-stations-be-handoff.md)
+
+The postpaid payments feature (`features/postpaid`) follows the same layout. Its shared foundation lives in `PostpaidApiContract`, `controller` (`PostpaidEndpoint`, `PostpaidResponseFactory`, `PostpaidModuleFilter`, `PostpaidDemoController`), `exception`, the JDBC `repository` classes and the shared `service` classes for actors, clock, period policy, due dates, ledger, activity, notifications and demo seed. Settings live under `orca.postpaid` in `application.yml`; `demo.reset-enabled` stays `false` outside an isolated acceptance database. [Postpaid payments API contract](docs/postpaid-payments-api.md)
 
 ## Run locally
 
