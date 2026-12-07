@@ -14,6 +14,7 @@ import java.util.Map;
 import jakarta.validation.constraints.NotNull;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.orca.backend.features.postpaid.dto.MutationAction;
@@ -27,8 +28,8 @@ import com.orca.backend.features.postpaid.repository.PostpaidPaymentRepository.N
 import com.orca.backend.features.postpaid.repository.PostpaidPaymentRepository.PaymentRecord;
 import com.orca.backend.features.postpaid.repository.PostpaidPaymentRepository.PaymentUpdate;
 import com.orca.backend.features.postpaid.repository.PostpaidPeriodRepository;
-import com.orca.backend.features.postpaid.repository.PostpaidPeriodRepository.PeriodRecord;
 import com.orca.backend.features.postpaid.service.PostpaidLedger.Period;
+import com.orca.backend.features.postpaid.service.PostpaidLedgerService.LockedPeriod;
 
 import tools.jackson.core.JsonParser;
 import tools.jackson.databind.DeserializationContext;
@@ -77,43 +78,53 @@ public class PostpaidPaymentService {
 			new SummaryPayment(payment.id(), payment.no(), payment.type(), payment.amount(), payment.paidAt()));
 	}
 
-	@Transactional
+	/** Locks the supplier, then the period, like closings ({@link PostpaidLedgerService#lockSupplierAndPeriod}). */
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public PostpaidMutationResponse record(long periodId, PaymentRequest request, PostpaidActor actor) {
-		var record = ledgers.lockPeriod(periodId);
-		var period = closedPeriod(periodId);
+		var locked = ledgers.lockSupplierAndPeriod(periodId);
+		var record = locked.period();
+		var period = closedPeriod(locked);
 		requirePayable(period);
 		PostpaidPeriodPolicy.requireVersion(request.version(), record.version());
 		var input = validate(request, period.remainingAmount());
 		Instant now = time.now();
 		int no = period.paymentCount() + 1;
 		payments.insert(new NewPayment(periodId, no, input.type(), input.amount(), input.paidAt(), actor.id(), now));
-		return saved(MutationAction.RECORD_PAYMENT, record, no, input.amount(), actor, now, RECORDED);
+		return saved(MutationAction.RECORD_PAYMENT, locked, no, input.amount(), actor, now, RECORDED);
 	}
 
-	@Transactional
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public PostpaidMutationResponse update(long periodId, long paymentId, PaymentRequest request, PostpaidActor actor) {
-		var record = ledgers.lockPeriod(periodId);
-		var period = closedPeriod(periodId);
+		var locked = ledgers.lockSupplierAndPeriod(periodId);
+		var record = locked.period();
+		var period = closedPeriod(locked);
 		var payment = requireLatestPayment(periodId, paymentId);
 		PostpaidPeriodPolicy.requireVersion(request.version(), record.version());
 		var input = validate(request, period.totalAmount() - (period.paidAmount() - payment.amount()));
 		Instant now = time.now();
 		payments.update(paymentId, new PaymentUpdate(input.type(), input.amount(), input.paidAt(), actor.id(), now));
-		return saved(MutationAction.UPDATE_PAYMENT, record, payment.no(), input.amount(), actor, now, UPDATED);
+		return saved(MutationAction.UPDATE_PAYMENT, locked, payment.no(), input.amount(), actor, now, UPDATED);
 	}
 
-	private PostpaidMutationResponse saved(MutationAction action, PeriodRecord record, int no, long amount, PostpaidActor actor,
+	private PostpaidMutationResponse saved(MutationAction action, LockedPeriod locked, int no, long amount, PostpaidActor actor,
 		Instant now, String message) {
+		var record = locked.period();
 		if (!periods.bumpVersion(record.id(), record.version())) {
 			throw PostpaidException.of(PostpaidError.VERSION_CONFLICT);
 		}
 		activities.recordPayment(action, record, no, amount, actor, now);
-		notifications.notify(action, ledgers.requireSupplier(record.supplierId(), record.flow()), record, actor, now);
+		notifications.notify(action, locked.supplier(), record, actor, now);
 		return ledgers.mutation(record.id(), actor, List.of(record.month()), message);
 	}
 
 	private Period closedPeriod(long periodId) {
 		return ledgers.loadForPeriod(periodId).find(periodId).orElseThrow(() -> PostpaidException.of(PostpaidError.PERIOD_NOT_FOUND));
+	}
+
+	/** Ledger read after both locks, so {@code paymentCount}, totals, status and {@code version} include every earlier commit. */
+	private Period closedPeriod(LockedPeriod locked) {
+		long periodId = locked.period().id();
+		return ledgers.load(locked.supplier()).find(periodId).orElseThrow(() -> PostpaidException.of(PostpaidError.PERIOD_NOT_FOUND));
 	}
 
 	private static void requirePayable(Period period) {

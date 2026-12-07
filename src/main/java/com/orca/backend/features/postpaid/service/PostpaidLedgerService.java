@@ -63,7 +63,7 @@ public class PostpaidLedgerService {
 		return suppliers.findById(supplierId, flow).orElseThrow(() -> PostpaidException.of(PostpaidError.SUPPLIER_NOT_FOUND));
 	}
 
-	/** Locks the supplier row inside the caller's transaction; closings take this lock first. */
+	/** Locks the supplier row inside the caller's transaction; closing and payment mutations take this lock first. */
 	@Transactional(propagation = Propagation.MANDATORY)
 	public SupplierRecord lockSupplier(long supplierId, PostpaidFlow flow) {
 		return suppliers.lockById(supplierId, flow).orElseThrow(() -> PostpaidException.of(PostpaidError.SUPPLIER_NOT_FOUND));
@@ -73,10 +73,23 @@ public class PostpaidLedgerService {
 		return periods.findById(periodId).orElseThrow(() -> PostpaidException.of(PostpaidError.PERIOD_NOT_FOUND));
 	}
 
-	/** Locks the period row inside the caller's transaction. Re-closing locks the supplier before the period. */
+	/** Locks the period row inside the caller's transaction, always after {@link #lockSupplier} of its supplier. */
 	@Transactional(propagation = Propagation.MANDATORY)
 	public PeriodRecord lockPeriod(long periodId) {
 		return periods.lockById(periodId).orElseThrow(() -> PostpaidException.of(PostpaidError.PERIOD_NOT_FOUND));
+	}
+
+	/**
+	 * Locks the period's supplier, then the period: the one lock order of every closing and payment mutation. Locking the period
+	 * first would wait in a cycle with a closing, since inserting a notification takes a shared lock on the supplier row through
+	 * its foreign key. The supplier id is read without a lock and never changes. Callers run in {@code READ_COMMITTED}, so this
+	 * read takes no snapshot and the guards read after both locks see every mutation committed before them.
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public LockedPeriod lockSupplierAndPeriod(long periodId) {
+		var stored = requirePeriod(periodId);
+		var supplier = lockSupplier(stored.supplierId(), stored.flow());
+		return new LockedPeriod(supplier, lockPeriod(periodId));
 	}
 
 	public PostpaidLedger load(long supplierId, PostpaidFlow flow) {
@@ -178,6 +191,9 @@ public class PostpaidLedgerService {
 		var open = ledger.open().map(period -> summary(ledger, period, actor)).orElse(null);
 		var months = affectedMonths.stream().distinct().sorted(Comparator.reverseOrder()).map(month -> month(ledger, month)).toList();
 		return new PostpaidMutationResponse(detail(ledger, periodId, actor), open, months, message);
+	}
+
+	public record LockedPeriod(SupplierRecord supplier, PeriodRecord period) {
 	}
 
 	private Period closedPeriod(PeriodRecord record, LocalDate today, PaymentTotals totals, int orderCount, int documentCount,

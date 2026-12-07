@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.orca.backend.features.postpaid.dto.MutationAction;
@@ -31,9 +32,10 @@ import com.orca.backend.features.postpaid.repository.PostpaidSupplierRepository.
 import com.orca.backend.features.postpaid.service.PostpaidLedger.Period;
 
 /**
- * Closing and re-closing of a supplier's debt (UC12.05.03, D8, K8). Previews only read. Saves lock the supplier, then the
- * period, check in contract order (state guard, {@code version}, end date, purchase orders, documents) and write orders,
- * period, documents, ledger version, history and notifications in one transaction.
+ * Closing and re-closing of a supplier's debt (UC12.05.03, D8, K8). Previews only read. Saves run in {@code READ_COMMITTED},
+ * lock the supplier, then the period (the order payments use too), check in contract order (state guard, {@code version}, end
+ * date, purchase orders, documents) on data read after the locks and write orders, period, documents, ledger version, history
+ * and notifications in one transaction.
  */
 @Service
 public class PostpaidClosingService {
@@ -97,7 +99,7 @@ public class PostpaidClosingService {
 	}
 
 	/** Closes the open period up to {@code endDate}; the new period starts at {@code version = 1}. */
-	@Transactional
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public PostpaidMutationResponse create(PostpaidActor actor, long supplierId, PostpaidFlow flow, int version, LocalDate endDate,
 		List<Long> documentIds) {
 		var supplier = ledgers.lockSupplier(supplierId, flow);
@@ -127,11 +129,11 @@ public class PostpaidClosingService {
 	 * Re-closes the latest closed period: orders after the new end date return to the open period, unclosed orders up to it join,
 	 * {@code documentIds} replaces the attached list. {@code closedAt} and {@code closedBy} stay; {@code updatedAt/By} change.
 	 */
-	@Transactional
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public PostpaidMutationResponse update(PostpaidActor actor, long periodId, int version, LocalDate endDate, List<Long> documentIds) {
-		var stored = ledgers.requirePeriod(periodId);
-		var supplier = ledgers.lockSupplier(stored.supplierId(), stored.flow());
-		var record = ledgers.lockPeriod(periodId);
+		var locked = ledgers.lockSupplierAndPeriod(periodId);
+		var supplier = locked.supplier();
+		var record = locked.period();
 		var ledger = ledgers.load(supplier);
 		requireEditable(ledger, periodId);
 		PostpaidPeriodPolicy.requireVersion(version, record.version());

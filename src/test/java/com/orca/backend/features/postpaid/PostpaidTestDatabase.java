@@ -13,9 +13,14 @@ public final class PostpaidTestDatabase {
 	}
 
 	public static void register(DynamicPropertyRegistry registry, String name) {
+		register(registry, name, "");
+	}
+
+	/** {@code h2Settings} are appended to the H2 URL, for example {@code ";LOCK_TIMEOUT=10000"}; MySQL ignores them. */
+	public static void register(DynamicPropertyRegistry registry, String name, String h2Settings) {
 		String mysqlUrl = System.getenv("ORCA_POSTPAID_TEST_MYSQL_URL");
 		if (mysqlUrl == null || mysqlUrl.isBlank()) {
-			registry.add("spring.datasource.url", () -> "jdbc:h2:mem:" + name + ";MODE=MySQL;DB_CLOSE_DELAY=-1");
+			registry.add("spring.datasource.url", () -> "jdbc:h2:mem:" + name + ";MODE=MySQL;DB_CLOSE_DELAY=-1" + h2Settings);
 			registry.add("spring.datasource.username", () -> "sa");
 			registry.add("spring.datasource.password", () -> "");
 		} else {
